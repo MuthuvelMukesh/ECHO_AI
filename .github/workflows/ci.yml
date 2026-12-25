@@ -1,0 +1,21 @@
+name: Studio checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r echo_6/requirements.txt
+      - run: python echo_6/tests/test_app.py
+      - run: npm install --no-save playwright-core
+      - run: |
+          python echo_6/tests/server.py &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 10 --retry-connrefused -fsS http://127.0.0.1:5081/health
+          node echo_6/tests/smoke.cjs
